@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zinc-950">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backend Day 1 — Node.js Server Setup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  pre code { white-space: pre; }
+  .mermaid { opacity: 0; transition: opacity .6s; }
+  .mermaid.shown { opacity: 1; }
+  /* animated edges */
+  .mermaid .flowchart-link, .mermaid .messageLine0, .mermaid .messageLine1, .mermaid .transition {
+    stroke-dasharray: 6 4; animation: flow 1s linear infinite;
+  }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  /* nodes appear one by one */
+  .mermaid.shown .node, .mermaid.shown .actor, .mermaid.shown .messageText {
+    animation: pop .5s ease both;
+  }
+  @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+  .mermaid svg { max-width: 100% !important; height: auto; }
+</style>
+</head>
+<body class="bg-zinc-950 text-zinc-300 leading-relaxed">
+<main class="max-w-3xl mx-auto px-5 py-12 space-y-14">
+
+<header class="space-y-2 border-b border-zinc-800 pb-8">
+  <p class="text-xs uppercase tracking-widest text-zinc-500">Backend · Day 1 &amp; 2</p>
+  <h1 class="text-3xl font-semibold text-zinc-100">Node.js Server Setup: HTTP, Ports &amp; Express</h1>
+  <p class="text-zinc-400">From the raw <code class="text-zinc-200">http</code> module to an Express server with routes, middleware and request data.</p>
+  <nav class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 pt-2">
+    <a href="#s1" class="hover:text-zinc-200">01 Client/Server</a>
+    <a href="#s2" class="hover:text-zinc-200">02 HTTP</a>
+    <a href="#s3" class="hover:text-zinc-200">03 Req/Res</a>
+    <a href="#s4" class="hover:text-zinc-200">04 Ports</a>
+    <a href="#s5" class="hover:text-zinc-200">05 First server</a>
+    <a href="#s6" class="hover:text-zinc-200">06 Raw http pain</a>
+    <a href="#s7" class="hover:text-zinc-200">07 Express</a>
+    <a href="#s8" class="hover:text-zinc-200">08 CRUD</a>
+    <a href="#s9" class="hover:text-zinc-200">09 Middleware</a>
+    <a href="#s10" class="hover:text-zinc-200">10 Request data</a>
+    <a href="#s11" class="hover:text-zinc-200">11 Mistakes</a>
+    <a href="#s12" class="hover:text-zinc-200">12 Revision</a>
+  </nav>
+</header>
+
+<!-- 01 -->
+<section id="s1" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">01 · Client &amp; Server</h2>
+  <p>The <b class="text-zinc-100">client</b> asks (browser, mobile app, Postman). The <b class="text-zinc-100">server</b> answers: it's a program that stays on and keeps listening. <b class="text-zinc-100">Backend</b> is the code running on that server.</p>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+sequenceDiagram
+  participant C as Client (Browser/Postman)
+  participant S as Server (Node :4567)
+  C->>S: Request (GET /users)
+  Note right of S: listen() hears it,<br/>callback runs
+  S-->>C: Response (200 + JSON)
+</pre>
+  <table class="w-full text-sm border border-zinc-800">
+    <thead class="text-zinc-500 text-left"><tr><th class="p-2 border-b border-zinc-800">Apartment analogy</th><th class="p-2 border-b border-zinc-800">Tech</th></tr></thead>
+    <tbody class="divide-y divide-zinc-800">
+      <tr><td class="p-2">Building address</td><td class="p-2">IP address</td></tr>
+      <tr><td class="p-2">Flat number</td><td class="p-2">Port</td></tr>
+      <tr><td class="p-2">Person inside the flat</td><td class="p-2">Server program</td></tr>
+      <tr><td class="p-2">Waiting by the door for the bell</td><td class="p-2"><code>listen()</code></td></tr>
+      <tr><td class="p-2">Ringing the bell &amp; asking</td><td class="p-2">Request</td></tr>
+      <tr><td class="p-2">Handing the thing back</td><td class="p-2">Response</td></tr>
+      <tr><td class="p-2">Common language</td><td class="p-2">HTTP</td></tr>
+      <tr><td class="p-2">Sealed envelope</td><td class="p-2">HTTPS</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 02 -->
+<section id="s2" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">02 · HTTP &amp; HTTPS</h2>
+  <p><b class="text-zinc-100">HTTP</b> = HyperText Transfer Protocol. A protocol is a <b class="text-zinc-100">set of rules</b>: request format, response format, which method does what (GET/POST/PUT/DELETE), and status codes.</p>
+  <p class="border-l-2 border-zinc-600 pl-4"><b class="text-zinc-100">Stateless:</b> the server doesn't remember your last request. That's why a token is sent with every request (comes back in the JWT topic).</p>
+  <ul class="list-disc pl-5 space-y-1">
+    <li><b class="text-zinc-100">HTTP</b>: plain text, like a postcard. Anyone in between can read it.</li>
+    <li><b class="text-zinc-100">HTTPS</b>: encrypted, like a locked envelope. Plain HTTP is fine on localhost.</li>
+  </ul>
+</section>
+
+<!-- 03 -->
+<section id="s3" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">03 · Request &amp; Response</h2>
+  <div class="grid sm:grid-cols-2 gap-4 text-sm">
+    <div class="border border-zinc-800 p-4"><p class="text-zinc-100 font-medium mb-1">Request: 4 parts</p>Method · URL · Headers · Body (POST/PUT only)</div>
+    <div class="border border-zinc-800 p-4"><p class="text-zinc-100 font-medium mb-1">Response: 3 parts</p>Status code · Headers · Body (JSON/HTML)</div>
+  </div>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  subgraph REQ[Request]
+    M[Method] --> U[URL] --> H[Headers] --> B[Body]
+  end
+  subgraph RES[Response]
+    SC[Status code] --> RH[Headers] --> RB[Body]
+  end
+  REQ ==> SV((Server)) ==> RES
+</pre>
+  <table class="w-full text-sm border border-zinc-800">
+    <tbody class="divide-y divide-zinc-800">
+      <tr><td class="p-2 font-mono">2xx</td><td class="p-2">Success: 200 OK, 201 Created</td></tr>
+      <tr><td class="p-2 font-mono">3xx</td><td class="p-2">Redirect: 301, 302</td></tr>
+      <tr><td class="p-2 font-mono">4xx</td><td class="p-2">Client mistake: 400, 401, 404</td></tr>
+      <tr><td class="p-2 font-mono">5xx</td><td class="p-2">Server mistake: 500</td></tr>
+    </tbody>
+  </table>
+  <p class="text-zinc-400">4xx = you messed up · 5xx = I messed up.</p>
+</section>
+
+<!-- 04 -->
+<section id="s4" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">04 · Ports</h2>
+  <p>Many programs run on one machine at once. The <b class="text-zinc-100">IP</b> finds the machine, and the <b class="text-zinc-100">port</b> finds the program. <code>http://localhost:4567</code> means "this computer (127.0.0.1), flat 4567". Ports range from 0 to 65535.</p>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  R[Incoming request<br/>127.0.0.1] --> OS{OS checks port}
+  OS -->|:3000| A[React dev server]
+  OS -->|:4567| N[Node / Express]
+  OS -->|:27017| D[MongoDB]
+  OS -->|:443| W[HTTPS default]
+</pre>
+  <ul class="list-disc pl-5 space-y-1 text-sm">
+    <li>80 = HTTP default, 443 = HTTPS default (that's why you never type them)</li>
+    <li>27017 = MongoDB · 3000 / 5000 / 8080 = dev servers by convention</li>
+    <li>0–1023 are reserved. Use something above 3000.</li>
+    <li><code>EADDRINUSE</code>: the port is already taken. Stop the old process (Ctrl + C) or change the port.</li>
+  </ul>
+</section>
+
+<!-- 05 -->
+<section id="s5" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">05 · First server (raw <code>http</code>)</h2>
+  <p class="text-sm text-zinc-500">day1-nodejs/server.js</p>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>let http = require("http");               // built-in, no install
+
+let server = http.createServer((req, res) =&gt; {
+  console.log("hello i m server");        // prints in TERMINAL, not browser
+  res.end("ok mi tumcha aikla"); // send + close. one req = one res
+});
+
+server.listen(4567, () =&gt; {
+  console.log("server is running on port 3000"); // ⚠ wrong: actually 4567
+});</code></pre>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart TD
+  A["require('http')"] --> B["http.createServer(cb)"]
+  B --> C["server.listen(4567)"]
+  C --> D{{Waiting for requests}}
+  D -->|request arrives| E["cb(req, res) runs"]
+  E --> F["res.end(...)"]
+  F --> D
+</pre>
+  <ul class="list-disc pl-5 space-y-1 text-sm">
+    <li><code>createServer(cb)</code>: <code>cb</code> runs <b class="text-zinc-100">once per request</b>. <code>req</code> = what came in, <code>res</code> = your reply tool.</li>
+    <li><code>listen()</code> = "raise the shutter". The process won't exit after it, because it's waiting. Stop it with Ctrl + C.</li>
+    <li>Keep the port in a variable so the log can't lie: <code>const PORT = 4567</code> + template string.</li>
+    <li>Run with <code>node server.js</code>. Every URL (<code>/</code>, <code>/users</code>, …) gets the same reply because we never check <code>req.url</code>.</li>
+  </ul>
+</section>
+
+<!-- 06 -->
+<section id="s6" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">06 · The raw <code>http</code> problem</h2>
+  <p class="text-sm text-zinc-500">day2-expressjs/server.js (commented part)</p>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>let server = http.createServer((req, res) =&gt; {
+  if (req.url === "/users") res.end("mi users madhe ahe");
+  if (req.url === "/home")  res.end("mi home madhe ahe");
+  if (req.url === "/carts") res.end("mi carts madhe ahe");
+  // no 404 branch → unknown URL hangs forever
+});</code></pre>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  subgraph RAW[Raw http]
+    R1[req] --> I1{url === /users?}
+    I1 -->|no| I2{url === /home?}
+    I2 -->|no| I3{url === /carts?}
+    I3 -->|no| X[hangs / manual 404]
+  end
+  subgraph EXP[Express]
+    R2[req] --> RT[Router]
+    RT --> G1["app.get('/users')"]
+    RT --> G2["app.get('/home')"]
+    RT --> G3["auto 404"]
+  end
+</pre>
+  <ol class="list-decimal pl-5 space-y-1 text-sm">
+    <li>Manual routing: one if-else per route.</li>
+    <li>Manual body parsing: JSON arrives in <b class="text-zinc-100">chunks</b> (<code>req.on("data")</code> / <code>req.on("end")</code>, then <code>JSON.parse</code>).</li>
+    <li>No dynamic URLs: you'd have to slice <code>/users/5</code> yourself.</li>
+    <li>Manual headers, status codes and <code>JSON.stringify</code> every time.</li>
+    <li>No middleware: shared logic like auth checks gets copy-pasted.</li>
+  </ol>
+</section>
+
+<!-- 07 -->
+<section id="s7" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">07 · Express.js</h2>
+  <p>A framework <b class="text-zinc-100">built on top of</b> Node's <code>http</code>. Nothing magic: the work stays the same, there's just far less code (raw http = making roti by hand, Express = roti maker).</p>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart TB
+  Y[Your routes: app.get / app.post] --> E[Express: routing, middleware, res.json]
+  E --> H[Node http module: createServer]
+  H --> N[Node.js runtime + OS network]
+</pre>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>npm init -y
+npm install express      # 3rd-party → node_modules + package.json</code></pre>
+  <p class="text-sm text-zinc-500">day2-expressjs/server.js</p>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>const express = require("express");
+const app = express();            // app = your whole server
+
+app.use(express.json());          // middleware: read JSON body
+
+app.get("/", (req, res) =&gt; {
+  res.send("hey you reached here");
+});
+
+app.get("/products", (req, res) =&gt; {
+  res.send([ { id: 1, title: "...", price: 109.95 }, /* ... */ ]); // array → JSON
+});
+
+app.post("/create", (req, res) =&gt; {
+  console.log(req.body);          // works only because of express.json()
+  res.send("ok post");
+});
+
+let port = 3000;
+app.listen(port, () =&gt; console.log(`Server is running on port ${port}`));</code></pre>
+  <table class="w-full text-sm border border-zinc-800">
+    <tbody class="divide-y divide-zinc-800">
+      <tr><td class="p-2 font-mono">res.send(x)</td><td class="p-2">string → HTML, object/array → JSON</td></tr>
+      <tr><td class="p-2 font-mono">res.json(x)</td><td class="p-2">send JSON (use for APIs)</td></tr>
+      <tr><td class="p-2 font-mono">res.status(404)</td><td class="p-2">set code only, so chain it</td></tr>
+      <tr><td class="p-2 font-mono">res.status(201).json(x)</td><td class="p-2">most common pattern</td></tr>
+      <tr><td class="p-2 font-mono">res.end()</td><td class="p-2">close without data</td></tr>
+    </tbody>
+  </table>
+  <p class="text-sm text-zinc-400"><code>app.listen()</code> still calls <code>http.createServer(app)</code> internally.</p>
+</section>
+
+<!-- 08 -->
+<section id="s8" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">08 · CRUD API</h2>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  C[Create] -->|POST /users| S[(users)]
+  R[Read] -->|GET /users, /users/:id| S
+  U[Update] -->|PUT /users/:id| S
+  D[Delete] -->|DELETE /users/:id| S
+</pre>
+  <p class="text-sm">URL = noun (plural), method = action. ✗ <code>/getUsers</code> ✓ <code>GET /users</code>. PUT replaces the whole resource; PATCH changes only the fields you send.</p>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>let users = [{ id: 1, name: "Aarav", age: 19 }, { id: 2, name: "Priya", age: 20 }];
+
+app.get("/users", (req, res) =&gt; res.status(200).json(users));
+
+app.get("/users/:id", (req, res) =&gt; {
+  const id = Number(req.params.id);            // params are STRINGS
+  const user = users.find(u =&gt; u.id === id);
+  if (!user) return res.status(404).json({ message: "User not found" });
+  res.json(user);
+});
+
+app.post("/users", (req, res) =&gt; {
+  const { name, age } = req.body;
+  if (!name || !age) return res.status(400).json({ message: "name and age required" });
+  const newUser = { id: users.length + 1, name, age };
+  users.push(newUser);
+  res.status(201).json(newUser);               // 201 Created
+});
+
+app.put("/users/:id", (req, res) =&gt; {
+  const id = Number(req.params.id);
+  const i = users.findIndex(u =&gt; u.id === id);
+  if (i === -1) return res.status(404).json({ message: "User not found" });
+  users[i] = { ...users[i], ...req.body, id }; // id last → can't be changed
+  res.json(users[i]);
+});
+
+app.delete("/users/:id", (req, res) =&gt; {
+  const i = users.findIndex(u =&gt; u.id === Number(req.params.id));
+  if (i === -1) return res.status(404).json({ message: "User not found" });
+  const [removed] = users.splice(i, 1);
+  res.json({ message: "Deleted", user: removed });
+});</code></pre>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  A[1. Extract input<br/>params/query/body] --> B{2. Valid?}
+  B -->|no| E[return 400/404]
+  B -->|yes| C[3. Do the work]
+  C --> D[4. res.status + json]
+</pre>
+  <p class="text-sm border-l-2 border-zinc-600 pl-4"><b class="text-zinc-100">Why <code>return</code>?</b> Without it the code keeps running and sends a 2nd response, which throws "Cannot set headers after they are sent to the client".</p>
+</section>
+
+<!-- 09 -->
+<section id="s9" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">09 · Middleware &amp; <code>express.json()</code></h2>
+  <p>A function that runs <b class="text-zinc-100">between</b> the request arriving and the route handler. Think of a college gate: the guard checks your ID and the register logs you before you reach the classroom (the route).</p>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  C[Client] --> L["Logger<br/>next()"] --> J["express.json()<br/>next()"] --> A["Auth check<br/>next()"] --> R[Route handler] --> S[Response]
+  A -.->|fail| X[401 early response]
+</pre>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>app.use((req, res, next) =&gt; {
+  console.log(req.method, req.url, new Date().toLocaleTimeString());
+  next();   // forget this → request hangs forever, no error
+});</code></pre>
+  <p>Without <code>express.json()</code>, <code>req.body</code> is <code>undefined</code>, because the body arrives as raw byte chunks.</p>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  B[Raw byte chunks] --> J[Join chunks] --> T{Content-Type:<br/>application/json?}
+  T -->|yes| P[JSON.parse] --> RB[req.body = object]
+  T -->|no| SK[skip → body empty]
+</pre>
+  <ul class="list-disc pl-5 space-y-1 text-sm">
+    <li>Put it <b class="text-zinc-100">above</b> the routes. Middleware runs top to bottom.</li>
+    <li><code>express.urlencoded({ extended: true })</code> handles HTML forms (<code>name=Aarav&amp;age=19</code>).</li>
+    <li>Postman: Body → raw → <b class="text-zinc-100">JSON</b> (not Text), or the body arrives empty.</li>
+  </ul>
+</section>
+
+<!-- 10 -->
+<section id="s10" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">10 · Where request data comes from</h2>
+  <pre class="mermaid bg-zinc-900 border border-zinc-800 p-4 overflow-x-auto text-center">
+flowchart LR
+  URL["GET /users/7?city=Indore"] --> P["req.params → { id: '7' }"]
+  URL --> Q["req.query → { city: 'Indore' }"]
+  REQ[Hidden part of request] --> B["req.body → JSON data"]
+  REQ --> H["req.headers → authorization"]
+  REQ --> F["req.file(s) → multer"]
+</pre>
+  <table class="w-full text-sm border border-zinc-800">
+    <thead class="text-zinc-500 text-left"><tr><th class="p-2">Source</th><th class="p-2">In URL?</th><th class="p-2">Use</th></tr></thead>
+    <tbody class="divide-y divide-zinc-800">
+      <tr><td class="p-2 font-mono">req.params</td><td class="p-2">yes</td><td class="p-2">which item: <code>/users/:id</code></td></tr>
+      <tr><td class="p-2 font-mono">req.query</td><td class="p-2">yes</td><td class="p-2">filter/sort/page: <code>?city=Indore&amp;limit=2</code></td></tr>
+      <tr><td class="p-2 font-mono">req.body</td><td class="p-2">no</td><td class="p-2">actual data (POST/PUT), passwords</td></tr>
+      <tr><td class="p-2 font-mono">req.headers</td><td class="p-2">no</td><td class="p-2">token, content-type (names are lowercase)</td></tr>
+      <tr><td class="p-2 font-mono">req.file(s)</td><td class="p-2">no</td><td class="p-2">uploads via <code>multer</code> (multipart/form-data)</td></tr>
+    </tbody>
+  </table>
+  <p class="text-sm">Params <b class="text-zinc-100">identify</b>, query <b class="text-zinc-100">filters</b>. Both are always strings, so convert them with <code>Number()</code>.</p>
+<pre class="bg-zinc-900 border border-zinc-800 p-4 text-sm overflow-x-auto"><code>const multer = require("multer");
+const upload = multer({ dest: "uploads/" });
+app.post("/avatar",  upload.single("photo"),     (req, res) =&gt; res.json(req.file));
+app.post("/gallery", upload.array("photos", 5),  (req, res) =&gt; res.json(req.files.length));
+// multer is itself a middleware, sitting between path and handler</code></pre>
+</section>
+
+<!-- 11 -->
+<section id="s11" class="space-y-3">
+  <h2 class="text-xl font-semibold text-zinc-100">11 · Common mistakes</h2>
+  <ol class="list-decimal pl-5 space-y-1 text-sm">
+    <li><code>express.json()</code> below routes → <code>req.body</code> undefined</li>
+    <li>Comparing <code>req.params.id</code> ("2") with a number → nothing found</li>
+    <li>Missing <code>return</code> before an early <code>res.json()</code> → "headers already sent"</li>
+    <li>Missing <code>next()</code> → request hangs</li>
+    <li><code>EADDRINUSE</code> → port busy</li>
+    <li>Postman Text instead of JSON → empty body</li>
+    <li>Not restarting after edits → use <code>nodemon server.js</code> (or <code>node --watch server.js</code>)</li>
+  </ol>
+</section>
+
+<!-- 12 -->
+<section id="s12" class="space-y-3">
+  <h2 class="text-xl font-semibold text-zinc-100">12 · Quick revision</h2>
+  <ul class="list-disc pl-5 space-y-1 text-sm">
+    <li>Client asks, server answers. HTTP is the language, HTTPS is the locked version.</li>
+    <li>IP = building, port = flat, <code>listen()</code> = waiting at the door.</li>
+    <li>Raw <code>http</code> can do everything, with lots of effort. Express does the same in far less code.</li>
+    <li>CRUD = POST · GET · PUT · DELETE.</li>
+    <li>Middleware sits in between, and <code>next()</code> is mandatory. <code>express.json()</code> turns the body into an object.</li>
+    <li>Data comes from params · query · body · headers · files.</li>
+  </ul>
+  <h3 class="text-zinc-100 font-medium pt-4">Practice</h3>
+  <ol class="list-decimal pl-5 space-y-1 text-sm">
+    <li>Raw http: <code>/</code> → "Home", <code>/about</code> → "About" (with if-else).</li>
+    <li>Same in Express and compare.</li>
+    <li>CRUD for books (<code>id, title, author, price</code>) + <code>?author=</code> filter.</li>
+    <li>400 if title is missing · 404 for <code>/books/9999</code>.</li>
+    <li>Logger middleware · bonus: <code>?page=1&amp;limit=5</code> pagination.</li>
+  </ol>
+</section>
+
+<footer class="text-xs text-zinc-600 border-t border-zinc-800 pt-6">Sources: cohort3-backend/day1-nodejs, day2-expressjs · Backend Basics PDF</footer>
+</main>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "dark", themeVariables: { fontSize: "14px", background: "#09090b" } });
+  await mermaid.run({ querySelector: ".mermaid" });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add("shown");
+      e.target.querySelectorAll(".node, .actor, .messageText").forEach((n, i) => n.style.animationDelay = (i * 0.12) + "s");
+      io.unobserve(e.target);
+    }
+  }), { threshold: 0.2 });
+  document.querySelectorAll(".mermaid").forEach(m => io.observe(m));
+</script>
+</body>
+</html>
