@@ -1,6 +1,8 @@
-# MERN Backend — Day-wise Practice
+# 🎓 KUNAL CODING SCHOOL — MERN Batch
 
-Learning Node.js backend development step by step, one folder per day.
+## Backend Day-wise Practice
+
+Class code for the **MERN batch at KUNAL CODING SCHOOL**. Each day's lesson is in its own folder, so you can learn Node.js backend development one step at a time.
 
 ## Structure
 
@@ -39,3 +41,7 @@ node src/server.js
 - `DELETE /delete/:id` — delete user
 
 > Data is stored in memory and resets when the server restarts.
+
+---
+
+Made with ❤️ by **KUNAL CODING SCHOOL** for the students of the MERN batch.
