@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zinc-950 scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backend Day 4 — Introduction to Database (MongoDB)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  pre code { white-space: pre; }
+  .flow-arrow { animation: nudge 1.4s ease-in-out infinite; display: inline-block; }
+  @keyframes nudge { 50% { transform: translateY(3px); } }
+  .fade { animation: fade .4s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body class="bg-zinc-950 text-zinc-300 leading-relaxed">
+<main class="max-w-3xl mx-auto px-5 py-12 space-y-16">
+
+<!-- HEADER -->
+<header class="space-y-3 border-b border-zinc-800 pb-8">
+  <p class="text-xs uppercase tracking-widest text-zinc-500">KUNAL CODING SCHOOL · Backend · Day 4</p>
+  <h1 class="text-3xl font-semibold text-zinc-100">Introduction to Database <span class="text-emerald-400">with MongoDB</span></h1>
+  <p class="text-zinc-400">Why we need a database, what goes wrong without one, MongoDB Atlas, local MongoDB, Compass, and connecting it all to our Express server.</p>
+  <div class="rounded-lg border border-emerald-900/60 bg-emerald-950/30 px-4 py-3 text-sm">
+    <span class="text-emerald-300 font-medium">Today's big picture:</span>
+    <span class="text-zinc-200">Client → Express server → Mongoose → MongoDB (Atlas or Local)</span>
+  </div>
+  <nav class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 pt-2">
+    <a href="#s1" class="hover:text-zinc-200">01 Why database</a>
+    <a href="#s2" class="hover:text-zinc-200">02 Problems without DB</a>
+    <a href="#s3" class="hover:text-zinc-200">03 What DB solves</a>
+    <a href="#s4" class="hover:text-zinc-200">04 MongoDB</a>
+    <a href="#s5" class="hover:text-zinc-200">05 Atlas</a>
+    <a href="#s6" class="hover:text-zinc-200">06 Create cluster</a>
+    <a href="#s7" class="hover:text-zinc-200">07 Local DB</a>
+    <a href="#s8" class="hover:text-zinc-200">08 Compass</a>
+    <a href="#s9" class="hover:text-zinc-200">09 Connect backend</a>
+    <a href="#s10" class="hover:text-zinc-200">10 Errors</a>
+    <a href="#s11" class="hover:text-zinc-200">11 Revision</a>
+  </nav>
+</header>
+
+<!-- 01 -->
+<section id="s1" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">01 · Why do we need a database?</h2>
+  <p>Remember our <b class="text-zinc-100">Day 3</b> server? We stored users like this:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">let users = []   // 👈 our "database" so far
+
+app.post('/create', (req, res) => {
+  users.push(req.body)
+  res.status(201).send('user created!')
+})</code></pre>
+  <p>This works... until the server stops. <code class="text-zinc-200">users</code> is just a JavaScript variable. It lives in <b class="text-zinc-100">RAM</b> (temporary memory). When the server restarts, crashes, or you press <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200 text-xs">Ctrl + C</kbd>, RAM is cleared and <b class="text-rose-400">all users are gone</b>.</p>
+
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 space-y-3">
+    <p class="text-sm text-zinc-400">Try it: add some users, then restart the server.</p>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="rounded-md border border-rose-900/60 bg-rose-950/20 p-3">
+        <p class="text-xs uppercase tracking-wider text-rose-300 mb-2">Without database (variable)</p>
+        <ul id="ramList" class="text-sm space-y-1 min-h-[4rem]"></ul>
+      </div>
+      <div class="rounded-md border border-emerald-900/60 bg-emerald-950/20 p-3">
+        <p class="text-xs uppercase tracking-wider text-emerald-300 mb-2">With database</p>
+        <ul id="dbList" class="text-sm space-y-1 min-h-[4rem]"></ul>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="addBtn" class="px-3 py-1.5 rounded-md bg-zinc-100 text-zinc-900 text-sm font-medium hover:bg-white">+ Add user</button>
+      <button id="restartBtn" class="px-3 py-1.5 rounded-md border border-zinc-700 text-sm hover:bg-zinc-800">⟳ Restart server</button>
+    </div>
+    <p id="demoMsg" class="text-sm text-zinc-500 min-h-[1.25rem]"></p>
+  </div>
+
+  <p><b class="text-zinc-100">Database</b> = a system that <b class="text-zinc-100">stores data permanently</b> and lets us <b class="text-zinc-100">save, find, update and delete</b> it easily. Data in a database is saved on disk, so it survives restarts.</p>
+  <div class="rounded-lg border-l-4 border-sky-500 bg-sky-950/30 px-4 py-3 text-sm">
+    <b class="text-sky-300">Real-life example:</b> RAM is like writing on a whiteboard — wipe it and it's gone. A database is like a notebook kept in a cupboard — it's still there tomorrow.
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="s2" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">02 · Problems a developer faces without a database</h2>
+  <p>"Okay, can't I just save data in a <code class="text-zinc-200">.json</code> or <code class="text-zinc-200">.txt</code> file?" You can — for a tiny project. But for a real app, you quickly hit these problems:</p>
+  <div class="grid sm:grid-cols-2 gap-3">
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">1. Data is lost 💥</p>
+      <p class="text-sm text-zinc-400">Variables are cleared on every restart or crash. Every deploy = all users gone.</p>
+    </div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">2. Searching is slow 🐢</p>
+      <p class="text-sm text-zinc-400">To find one user in a file of 10 lakh users, you must read the whole file and loop through everything.</p>
+    </div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">3. Many users at once 👥</p>
+      <p class="text-sm text-zinc-400">Two people sign up at the same moment → both write to the same file → one write overwrites the other, or the file gets corrupted.</p>
+    </div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">4. No rules on data 🧹</p>
+      <p class="text-sm text-zinc-400">Nothing stops wrong data: age as <code class="text-zinc-200">"abc"</code>, missing email, duplicate usernames.</p>
+    </div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">5. No security 🔓</p>
+      <p class="text-sm text-zinc-400">A file has no login, no permissions. Anyone with access to the machine can read or delete it.</p>
+    </div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="font-medium text-zinc-100">6. No backup &amp; can't scale 📈</p>
+      <p class="text-sm text-zinc-400">Laptop dies = data dies. And one file can't be shared between 5 servers serving lakhs of users.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section id="s3" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">03 · What problems does a database solve?</h2>
+  <div class="overflow-x-auto rounded-lg border border-zinc-800">
+    <table class="w-full text-sm">
+      <thead class="bg-zinc-900 text-zinc-200">
+        <tr><th class="text-left p-3">Problem</th><th class="text-left p-3">How a database solves it</th></tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-800">
+        <tr><td class="p-3">Data lost on restart</td><td class="p-3 text-emerald-300">Saves data on disk → <b>persistent</b></td></tr>
+        <tr><td class="p-3">Slow searching</td><td class="p-3 text-emerald-300"><b>Indexes</b> find data in milliseconds (like a book index)</td></tr>
+        <tr><td class="p-3">Many users at once</td><td class="p-3 text-emerald-300">Handles <b>thousands of reads/writes safely</b> at the same time</td></tr>
+        <tr><td class="p-3">Wrong / messy data</td><td class="p-3 text-emerald-300"><b>Validation</b> &amp; unique rules (with Mongoose schemas)</td></tr>
+        <tr><td class="p-3">No security</td><td class="p-3 text-emerald-300"><b>Username/password</b>, user roles, IP access list</td></tr>
+        <tr><td class="p-3">No backup / scale</td><td class="p-3 text-emerald-300"><b>Automatic backups</b>, copies on many servers (replication)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>In short: <b class="text-zinc-100">the database stores the data, the backend controls who can touch it.</b></p>
+</section>
+
+<!-- 04 -->
+<section id="s4" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">04 · What is MongoDB?</h2>
+  <p><b class="text-zinc-100">MongoDB</b> is a <b class="text-zinc-100">NoSQL, document database</b>. Instead of tables with rows (like Excel / MySQL), it stores data as <b class="text-zinc-100">documents</b> that look exactly like JavaScript objects (JSON). That's why it fits so nicely with Node.js.</p>
+  <div class="grid sm:grid-cols-2 gap-4 items-start">
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">// one document (one user)
+{
+  _id: ObjectId("665f..."),  // auto-created
+  name: "Aarav",
+  age: 20,
+  city: "Bhopal",
+  skills: ["HTML", "JS"]
+}</code></pre>
+    <div class="overflow-x-auto rounded-lg border border-zinc-800">
+      <table class="w-full text-sm">
+        <thead class="bg-zinc-900 text-zinc-200"><tr><th class="text-left p-3">SQL (MySQL)</th><th class="text-left p-3">MongoDB</th></tr></thead>
+        <tbody class="divide-y divide-zinc-800">
+          <tr><td class="p-3">Database</td><td class="p-3">Database</td></tr>
+          <tr><td class="p-3">Table</td><td class="p-3 text-emerald-300">Collection</td></tr>
+          <tr><td class="p-3">Row</td><td class="p-3 text-emerald-300">Document</td></tr>
+          <tr><td class="p-3">Column</td><td class="p-3 text-emerald-300">Field</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="text-sm text-zinc-400">How it is organised:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">Cluster / Server
+ └── Database        (e.g. kcs-school)
+      ├── Collection (e.g. users)
+      │    ├── Document { name: "Aarav", ... }
+      │    └── Document { name: "Priya", ... }
+      └── Collection (e.g. courses)</code></pre>
+</section>
+
+<!-- 05 -->
+<section id="s5" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">05 · What is MongoDB Atlas?</h2>
+  <p><b class="text-zinc-100">MongoDB Atlas</b> is MongoDB <b class="text-zinc-100">in the cloud</b>. MongoDB (the company) runs the database server for you on the internet. You don't install anything — you just get a <b class="text-zinc-100">connection string (URI)</b> and use it from your app.</p>
+  <div class="grid sm:grid-cols-3 gap-3 text-sm">
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4"><p class="font-medium text-zinc-100">Cluster</p><p class="text-zinc-400">The group of servers running your MongoDB in the cloud. Your app connects to this.</p></div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4"><p class="font-medium text-zinc-100">AWS / GCP / Azure</p><p class="text-zinc-400">The cloud company whose computers Atlas runs on. You just pick one — no AWS account needed.</p></div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4"><p class="font-medium text-zinc-100">Free tier (M0)</p><p class="text-zinc-400">A free small cluster (512 MB) — more than enough for learning and projects.</p></div>
+  </div>
+  <div class="rounded-lg border-l-4 border-sky-500 bg-sky-950/30 px-4 py-3 text-sm">
+    <b class="text-sky-300">Simple analogy:</b> AWS is the building, Atlas is the landlord who maintains the flat, and your cluster is the flat you rent. You just move in and use it.
+  </div>
+</section>
+
+<!-- 06 -->
+<section id="s6" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">06 · Creating a cluster on MongoDB Atlas (step by step)</h2>
+  <p class="text-sm text-zinc-400">The Atlas screens change from time to time, but the flow stays the same.</p>
+  <ol class="space-y-3">
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-300 text-sm grid place-items-center">1</span><div><b class="text-zinc-100">Sign up / log in</b> at <span class="text-zinc-200">cloud.mongodb.com</span> (Google login works).</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-300 text-sm grid place-items-center">2</span><div><b class="text-zinc-100">Create a Project</b> — e.g. <code class="text-zinc-200">mern-backend</code>. A project is just a folder for your clusters.</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-300 text-sm grid place-items-center">3</span><div><b class="text-zinc-100">Create a Cluster</b> → choose the <b class="text-zinc-100">Free (M0)</b> option.</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-300 text-sm grid place-items-center">4</span><div><b class="text-zinc-100">Pick provider &amp; region</b> — AWS, and the region closest to you (e.g. <i>Mumbai ap-south-1</i>) for speed. Click <b class="text-zinc-100">Create</b>.</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-amber-500/15 text-amber-300 text-sm grid place-items-center">5</span><div><b class="text-zinc-100">Create a Database User</b> — a username &amp; password. ⚠️ This is <u>not</u> your Atlas login; it's the password your <i>app</i> uses. Write it down.</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-amber-500/15 text-amber-300 text-sm grid place-items-center">6</span><div><b class="text-zinc-100">Network Access</b> → add your IP address (“Add current IP”). For classroom practice you may use <code class="text-zinc-200">0.0.0.0/0</code> (allow from anywhere), but never leave that on for real projects.</div></li>
+    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-sky-500/15 text-sky-300 text-sm grid place-items-center">7</span><div><b class="text-zinc-100">Click Connect</b> → choose <b class="text-zinc-100">Drivers</b> (for Node.js) or <b class="text-zinc-100">Compass</b>. Copy the connection string.</div></li>
+  </ol>
+  <p>Your connection string will look like this:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">mongodb+srv://<span class="text-amber-300">kunal</span>:<span class="text-rose-300">&lt;password&gt;</span>@<span class="text-sky-300">cluster0.abcde.mongodb.net</span>/<span class="text-emerald-300">kcs-school</span>
+            └ username └ password      └ cluster address           └ database name</code></pre>
+  <div class="rounded-lg border-l-4 border-amber-500 bg-amber-950/30 px-4 py-3 text-sm">
+    <b class="text-amber-300">Tip:</b> Replace <code>&lt;password&gt;</code> with the real password (remove the <code>&lt; &gt;</code>). If the password has special characters like <code>@ # :</code>, it breaks the URL — use a simple letters + numbers password.
+  </div>
+</section>
+
+<!-- 07 -->
+<section id="s7" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">07 · Local database: MongoDB Server on your laptop</h2>
+  <p>Atlas is MongoDB on the internet. But you can also run MongoDB <b class="text-zinc-100">on your own computer</b>. This is called a <b class="text-zinc-100">local database</b>.</p>
+  <p><b class="text-zinc-100">MongoDB Community Server</b> is the actual database program. Once installed and running, it listens on port <b class="text-zinc-100">27017</b> (just like our Express server listens on 8000).</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200"># macOS (using Homebrew)
+brew tap mongodb/brew
+brew install mongodb-community
+brew services start mongodb-community
+
+# Windows: download "MongoDB Community Server" (.msi) from mongodb.com
+# and tick "Install MongoD as a Service" — it starts automatically.</code></pre>
+  <p>Local connection string:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">mongodb://127.0.0.1:27017/kcs-school</code></pre>
+  <div class="overflow-x-auto rounded-lg border border-zinc-800">
+    <table class="w-full text-sm">
+      <thead class="bg-zinc-900 text-zinc-200"><tr><th class="text-left p-3"></th><th class="text-left p-3">Local (MongoDB Server)</th><th class="text-left p-3">Cloud (Atlas)</th></tr></thead>
+      <tbody class="divide-y divide-zinc-800">
+        <tr><td class="p-3 text-zinc-400">Where it runs</td><td class="p-3">Your laptop</td><td class="p-3">MongoDB's cloud servers</td></tr>
+        <tr><td class="p-3 text-zinc-400">Internet needed?</td><td class="p-3">No</td><td class="p-3">Yes</td></tr>
+        <tr><td class="p-3 text-zinc-400">Who can access</td><td class="p-3">Only your computer</td><td class="p-3">Your app from anywhere</td></tr>
+        <tr><td class="p-3 text-zinc-400">URI starts with</td><td class="p-3"><code>mongodb://</code></td><td class="p-3"><code>mongodb+srv://</code></td></tr>
+        <tr><td class="p-3 text-zinc-400">Best for</td><td class="p-3">Practice, offline dev</td><td class="p-3">Deployed / live projects</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 08 -->
+<section id="s8" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">08 · MongoDB Compass — seeing your data</h2>
+  <p><b class="text-zinc-100">Compass</b> is a free desktop app (GUI) to <b class="text-zinc-100">look at your data</b> — databases, collections and documents — with buttons instead of commands. Think of it like a file explorer, but for MongoDB.</p>
+  <div class="rounded-lg border-l-4 border-rose-500 bg-rose-950/30 px-4 py-3 text-sm">
+    <b class="text-rose-300">Very important:</b> Compass is <u>not</u> the database. It is only a window to see the database. The data lives in MongoDB Server (local) or Atlas (cloud).
+  </div>
+  <p>How to use it:</p>
+  <ol class="list-decimal pl-6 space-y-1 text-sm">
+    <li>Download &amp; install <b class="text-zinc-100">MongoDB Compass</b> from mongodb.com.</li>
+    <li>Click <b class="text-zinc-100">New Connection</b>.</li>
+    <li>Paste a URI — local <code class="text-zinc-200">mongodb://127.0.0.1:27017</code> or your Atlas <code class="text-zinc-200">mongodb+srv://...</code></li>
+    <li>Click <b class="text-zinc-100">Connect</b> → you can now browse, add, edit and delete documents.</li>
+  </ol>
+  <p class="text-sm text-zinc-400">One Compass can connect to both — local and Atlas.</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">            ┌──────────────► MongoDB Server (your laptop :27017)
+Compass ────┤
+(viewer)    └──────────────► MongoDB Atlas (cloud cluster)</code></pre>
+</section>
+
+<!-- 09 -->
+<section id="s9" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">09 · Connecting MongoDB to our Express server</h2>
+  <p>We'll use <b class="text-zinc-100">Mongoose</b> — a Node.js library that makes talking to MongoDB easy (it's called an <b class="text-zinc-100">ODM</b>: Object Data Modeling). And <b class="text-zinc-100">dotenv</b> to keep our secret URI out of the code.</p>
+
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-center space-y-1">
+    <p class="text-zinc-200">Frontend (React / Postman)</p>
+    <p class="flow-arrow text-zinc-500">↓ HTTP request</p>
+    <p class="text-zinc-200">Express server</p>
+    <p class="flow-arrow text-zinc-500">↓</p>
+    <p class="text-emerald-300">Mongoose</p>
+    <p class="flow-arrow text-zinc-500">↓ connection string (URI)</p>
+    <p class="text-zinc-200">MongoDB (Atlas or Local)</p>
+  </div>
+  <div class="rounded-lg border-l-4 border-emerald-500 bg-emerald-950/30 px-4 py-3 text-sm">
+    <b class="text-emerald-300">Golden rule:</b> the frontend <u>never</u> connects to MongoDB directly. Only the backend talks to the database — it checks login, validates data, then saves.
+  </div>
+
+  <h3 class="font-medium text-zinc-100 pt-2">Step 1 — Install packages</h3>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">npm init -y
+npm install express mongoose dotenv</code></pre>
+  <p class="text-sm text-zinc-400">Add <code class="text-zinc-200">"type": "module"</code> in <code class="text-zinc-200">package.json</code> (same as Day 3) so we can use <code class="text-zinc-200">import</code>.</p>
+
+  <h3 class="font-medium text-zinc-100 pt-2">Step 2 — Create a <code>.env</code> file</h3>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200"><span class="text-zinc-500"># .env  (pick ONE of these)</span>
+MONGODB_URI=mongodb+srv://kunal:yourPassword@cluster0.abcde.mongodb.net/kcs-school
+<span class="text-zinc-500"># MONGODB_URI=mongodb://127.0.0.1:27017/kcs-school</span>
+PORT=8000</code></pre>
+  <div class="rounded-lg border-l-4 border-rose-500 bg-rose-950/30 px-4 py-3 text-sm">
+    <b class="text-rose-300">Never push <code>.env</code> to GitHub!</b> Add it to <code>.gitignore</code>. Anyone with your URI can read and delete your whole database.
+  </div>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200"><span class="text-zinc-500"># .gitignore</span>
+node_modules
+.env</code></pre>
+
+  <h3 class="font-medium text-zinc-100 pt-2">Step 3 — Connect in <code>src/server.js</code></h3>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import 'dotenv/config'          <span class="text-zinc-500">// loads .env into process.env</span>
+import express from 'express'
+import mongoose from 'mongoose'
+
+const app = express()
+app.use(express.json())
+
+app.get('/', (req, res) => {
+  res.send('working')
+})
+
+<span class="text-zinc-500">// connect to DB first, THEN start the server</span>
+const connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI)
+    console.log('✅ MongoDB connected')
+  } catch (error) {
+    console.log('❌ MongoDB connection failed:', error.message)
+    process.exit(1)               <span class="text-zinc-500">// stop the app — no DB, no point running</span>
+  }
+}
+
+connectDB().then(() => {
+  app.listen(process.env.PORT, () => {
+    console.log(`server is running on port ${process.env.PORT}`)
+  })
+})</code></pre>
+
+  <h3 class="font-medium text-zinc-100 pt-2">Step 4 — Run it</h3>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">node src/server.js
+
+<span class="text-emerald-300">✅ MongoDB connected
+server is running on port 8000</span></code></pre>
+  <p>That's it — our server is now connected to a real database. 🎉 Next class we'll create a <b class="text-zinc-100">Schema</b> and <b class="text-zinc-100">Model</b> and replace our <code class="text-zinc-200">users = []</code> array with real MongoDB data.</p>
+
+  <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
+    <summary class="cursor-pointer text-zinc-200 font-medium">Sneak peek: what tomorrow looks like</summary>
+<pre class="mt-3 bg-zinc-950 border border-zinc-800 rounded-lg p-4 overflow-x-auto"><code class="text-zinc-200">const userSchema = new mongoose.Schema({
+  username: String,
+  password: String
+})
+const User = mongoose.model('User', userSchema)
+
+app.post('/create', async (req, res) => {
+  const user = await User.create(req.body)   <span class="text-zinc-500">// saved forever 💾</span>
+  res.status(201).send(user)
+})</code></pre>
+  </details>
+</section>
+
+<!-- 10 -->
+<section id="s10" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">10 · Common errors &amp; fixes</h2>
+  <div class="overflow-x-auto rounded-lg border border-zinc-800">
+    <table class="w-full text-sm">
+      <thead class="bg-zinc-900 text-zinc-200"><tr><th class="text-left p-3">Error</th><th class="text-left p-3">Fix</th></tr></thead>
+      <tbody class="divide-y divide-zinc-800">
+        <tr><td class="p-3"><code>bad auth : authentication failed</code></td><td class="p-3">Wrong DB username/password. Use the <b>Database User</b>, not your Atlas login. Remove <code>&lt; &gt;</code>.</td></tr>
+        <tr><td class="p-3">Timeout / <code>Could not connect to any servers</code></td><td class="p-3">Your IP isn't in Atlas <b>Network Access</b>. Add current IP.</td></tr>
+        <tr><td class="p-3"><code>uri parameter must be a string, got "undefined"</code></td><td class="p-3"><code>.env</code> not loaded. Check <code>import 'dotenv/config'</code> is at the top and <code>.env</code> is in the project root.</td></tr>
+        <tr><td class="p-3"><code>ECONNREFUSED 127.0.0.1:27017</code></td><td class="p-3">Local MongoDB server isn't running. Start it (<code>brew services start mongodb-community</code>).</td></tr>
+        <tr><td class="p-3"><code>ECONNREFUSED ::1:27017</code></td><td class="p-3">Use <code>127.0.0.1</code> instead of <code>localhost</code> in the local URI.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 11 -->
+<section id="s11" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">11 · Quick revision</h2>
+  <div class="grid sm:grid-cols-2 gap-2 text-sm">
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Database</b> → stores data permanently</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">MongoDB</b> → NoSQL document database</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Collection / Document</b> → table / row</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Atlas</b> → MongoDB in the cloud</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Cluster</b> → the servers running your DB</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">MongoDB Server</b> → DB on your laptop (:27017)</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Compass</b> → GUI to view data (not the DB)</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">Mongoose</b> → Node.js library to talk to MongoDB</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">URI</b> → address + login of your database</div>
+    <div class="rounded-md bg-zinc-900/60 border border-zinc-800 px-3 py-2"><b class="text-zinc-100">.env</b> → keeps secrets out of code &amp; GitHub</div>
+  </div>
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 space-y-2 text-sm">
+    <p class="font-medium text-zinc-100">Homework 📝</p>
+    <ol class="list-decimal pl-6 space-y-1">
+      <li>Create your own free Atlas cluster and database user.</li>
+      <li>Connect to it with Compass and manually add a <code>users</code> collection with 2 documents.</li>
+      <li>Create a Day 4 Express server that prints <code>✅ MongoDB connected</code>.</li>
+      <li>Bonus: install MongoDB Server locally and connect using <code>mongodb://127.0.0.1:27017</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="border-t border-zinc-800 pt-6 text-xs text-zinc-500">KUNAL CODING SCHOOL · MERN Backend · Day 4</footer>
+</main>
+
+<script>
+  // Tiny demo: RAM vs database on "server restart"
+  const names = ['Aarav', 'Priya', 'Rohan', 'Sneha', 'Kabir', 'Ananya', 'Vihaan', 'Isha'];
+  let ram = [], db = [], n = 0;
+  const ramList = document.getElementById('ramList');
+  const dbList = document.getElementById('dbList');
+  const msg = document.getElementById('demoMsg');
+  const render = () => {
+    const li = (u) => `<li class="fade">👤 ${u}</li>`;
+    const empty = '<li class="text-zinc-600 italic">empty</li>';
+    ramList.innerHTML = ram.length ? ram.map(li).join('') : empty;
+    dbList.innerHTML = db.length ? db.map(li).join('') : empty;
+  };
+  document.getElementById('addBtn').onclick = () => {
+    const u = names[n++ % names.length];
+    ram.push(u); db.push(u);
+    msg.textContent = `POST /create → ${u} saved`;
+    render();
+  };
+  document.getElementById('restartBtn').onclick = () => {
+    const lost = ram.length;
+    ram = [];
+    msg.innerHTML = lost
+      ? `<span class="text-rose-400">Server restarted… ${lost} user(s) lost from the variable.</span> <span class="text-emerald-400">Database still has all ${db.length}.</span>`
+      : 'Server restarted. Add some users first!';
+    render();
+  };
+  render();
+</script>
+</body>
+</html>
