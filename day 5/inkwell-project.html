@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zinc-950 scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backend Day 5 — Project: Inkwell (MERN Note-Taking App)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  pre code { white-space: pre; }
+  .fade { animation: fade .35s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  #sideNav a { padding: .3rem 0 .3rem .9rem; margin-left: -1px; border-left: 2px solid transparent; color: #71717a; transition: color .15s, border-color .15s; }
+  #sideNav a:hover { color: #e4e4e7; }
+  #sideNav a.active { color: #fbbf24; border-left-color: #fbbf24; }
+  section[id] { scroll-margin-top: 1.5rem; }
+  .pulse-dot { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+</style>
+</head>
+<body class="bg-zinc-950 text-zinc-300 leading-relaxed">
+<div class="max-w-6xl mx-auto px-5 lg:flex lg:gap-10">
+
+<!-- SIDEBAR -->
+<aside class="hidden lg:block w-60 shrink-0">
+  <div class="sticky top-0 h-screen overflow-y-auto py-12">
+    <a href="#top" class="block mb-6">
+      <p class="text-lg font-semibold text-zinc-100">✒️ Inkwell</p>
+      <p class="text-xs text-zinc-500">Day 5 · MERN Project</p>
+    </a>
+    <p class="text-[10px] uppercase tracking-widest text-zinc-600 mb-2">On this page</p>
+    <nav id="sideNav" class="flex flex-col border-l border-zinc-800 text-sm">
+      <a href="#s1">01 · The project</a>
+      <a href="#s2">02 · What is MERN</a>
+      <a href="#s3">03 · Architecture</a>
+      <a href="#s4">04 · Folder structure</a>
+      <a href="#s5">05 · Note model</a>
+      <a href="#s6">06 · API design</a>
+      <a href="#s7">07 · Backend code</a>
+      <a href="#s8">08 · Frontend code</a>
+      <a href="#s9">09 · CORS</a>
+      <a href="#s10">10 · Request journey</a>
+      <a href="#s11">11 · Build plan</a>
+      <a href="#s12">12 · Common errors</a>
+      <a href="#s13">13 · Revision</a>
+    </nav>
+    <p class="mt-8 text-[10px] uppercase tracking-widest text-zinc-600">KUNAL CODING SCHOOL</p>
+  </div>
+</aside>
+
+<main id="top" class="flex-1 min-w-0 max-w-3xl py-12 space-y-16 mx-auto lg:mx-0">
+
+<!-- HEADER -->
+<header class="space-y-3 border-b border-zinc-800 pb-8">
+  <p class="text-xs uppercase tracking-widest text-zinc-500">KUNAL CODING SCHOOL · Backend · Day 5 · Project</p>
+  <h1 class="text-3xl font-semibold text-zinc-100">✒️ Inkwell <span class="text-amber-400">— your thoughts, saved forever</span></h1>
+  <p class="text-zinc-400">Our first full-stack project: a note-taking app. The frontend is built in <b class="text-zinc-100">React</b>, the backend in <b class="text-zinc-100">Node.js + Express</b>, and the notes are saved in <b class="text-zinc-100">MongoDB</b>. Together that is the <b class="text-amber-300">MERN stack</b>.</p>
+  <div class="rounded-lg border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-sm">
+    <span class="text-amber-300 font-medium">What you'll learn:</span>
+    <span class="text-zinc-200">how to connect a React frontend to an Express backend, and how a note travels from a button click all the way into the database and back.</span>
+  </div>
+  <nav class="lg:hidden flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 pt-2">
+    <a href="#s1" class="hover:text-zinc-200">01 The project</a>
+    <a href="#s2" class="hover:text-zinc-200">02 What is MERN</a>
+    <a href="#s3" class="hover:text-zinc-200">03 Architecture</a>
+    <a href="#s4" class="hover:text-zinc-200">04 Folder structure</a>
+    <a href="#s5" class="hover:text-zinc-200">05 Note model</a>
+    <a href="#s6" class="hover:text-zinc-200">06 API design</a>
+    <a href="#s7" class="hover:text-zinc-200">07 Backend code</a>
+    <a href="#s8" class="hover:text-zinc-200">08 Frontend code</a>
+    <a href="#s9" class="hover:text-zinc-200">09 CORS</a>
+    <a href="#s10" class="hover:text-zinc-200">10 Request journey</a>
+    <a href="#s11" class="hover:text-zinc-200">11 Build plan</a>
+    <a href="#s12" class="hover:text-zinc-200">12 Errors</a>
+    <a href="#s13" class="hover:text-zinc-200">13 Revision</a>
+  </nav>
+</header>
+
+<!-- 01 -->
+<section id="s1" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">01 · What are we building?</h2>
+  <p><b class="text-zinc-100">Inkwell</b> is a simple, clean note-taking app. A user can write a note, see all notes, edit one, and delete one. Basically a small Google Keep that <b class="text-zinc-100">we build ourselves</b>.</p>
+
+  <div class="grid sm:grid-cols-2 gap-3 text-sm">
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><b class="text-zinc-100">➕ Create</b> a note with a title and some content</div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><b class="text-zinc-100">📄 Read</b> all notes, newest first</div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><b class="text-zinc-100">✏️ Update</b> a note's title or content</div>
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><b class="text-zinc-100">🗑️ Delete</b> a note you don't need</div>
+  </div>
+  <p>That is <b class="text-zinc-100">CRUD</b> again, the same thing we did on Day 3. The difference now: there's a <b class="text-zinc-100">real user interface</b> in React, and the data lives in a <b class="text-zinc-100">real database</b>.</p>
+
+  <!-- Live demo -->
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 space-y-3">
+    <p class="text-sm text-zinc-400">Try it: this is roughly what Inkwell will feel like. Watch the <b class="text-zinc-200">network log</b> to see which request React will send to Express for each action.</p>
+    <form id="demoForm" class="space-y-2">
+      <input id="demoTitle" placeholder="Title" maxlength="40" class="w-full rounded-md bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500">
+      <textarea id="demoContent" placeholder="Write something…" rows="2" maxlength="140" class="w-full rounded-md bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500"></textarea>
+      <button class="px-3 py-1.5 rounded-md bg-amber-400 text-zinc-900 text-sm font-medium hover:bg-amber-300">+ Add note</button>
+    </form>
+    <div id="demoNotes" class="grid sm:grid-cols-2 gap-2"></div>
+    <div class="rounded-md bg-zinc-950 border border-zinc-800 p-3">
+      <p class="text-xs uppercase tracking-wider text-zinc-500 mb-1">Network log</p>
+      <ul id="demoLog" class="text-xs font-mono space-y-1 max-h-32 overflow-y-auto"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="s2" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">02 · What is the MERN stack?</h2>
+  <p>MERN is four technologies, one for each letter. All four use <b class="text-zinc-100">JavaScript</b>, so you only need one language for the whole app.</p>
+  <div class="grid sm:grid-cols-4 gap-2 text-sm">
+    <div class="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-3"><p class="text-2xl font-bold text-emerald-400">M</p><b class="text-zinc-100">MongoDB</b><p class="text-zinc-400">The database. Stores our notes.</p></div>
+    <div class="rounded-lg border border-zinc-700 bg-zinc-900/60 p-3"><p class="text-2xl font-bold text-zinc-200">E</p><b class="text-zinc-100">Express.js</b><p class="text-zinc-400">Backend framework. Routes and APIs.</p></div>
+    <div class="rounded-lg border border-sky-900/60 bg-sky-950/20 p-3"><p class="text-2xl font-bold text-sky-400">R</p><b class="text-zinc-100">React</b><p class="text-zinc-400">Frontend. What the user sees and clicks.</p></div>
+    <div class="rounded-lg border border-lime-900/60 bg-lime-950/20 p-3"><p class="text-2xl font-bold text-lime-400">N</p><b class="text-zinc-100">Node.js</b><p class="text-zinc-400">Runs JavaScript on the server.</p></div>
+  </div>
+  <div class="rounded-lg border-l-4 border-sky-500 bg-sky-950/30 px-4 py-3 text-sm">
+    <b class="text-sky-300">Real-life example (restaurant):</b> React is the <b>menu and table</b> where the customer orders. Express is the <b>waiter</b> who takes the order to the kitchen. Node.js is the <b>kitchen</b> where the work happens. MongoDB is the <b>storeroom</b> where everything is kept.
+  </div>
+  <p>Remember: <b class="text-zinc-100">Express is the backend</b> and <b class="text-zinc-100">React is the frontend</b>. "MERN" is the name for the <i>whole app</i>, both halves together.</p>
+</section>
+
+<!-- 03 -->
+<section id="s3" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">03 · Architecture: how the pieces talk</h2>
+  <p>Frontend and backend are <b class="text-zinc-100">two separate apps</b>, running on two different ports. They talk to each other over HTTP using <b class="text-zinc-100">JSON</b>.</p>
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 text-sm font-mono overflow-x-auto">
+<pre class="text-zinc-300">┌────────────────────┐   HTTP + JSON    ┌────────────────────┐   Mongoose    ┌──────────────┐
+│  <span class="text-sky-400">React (Vite)</span>      │ ───────────────▶ │  <span class="text-zinc-100">Express + Node</span>    │ ────────────▶ │  <span class="text-emerald-400">MongoDB</span>     │
+│  localhost:5173    │ ◀─────────────── │  localhost:3000    │ ◀──────────── │  Atlas/Local │
+│  (browser)         │   JSON response  │  (server)          │   documents   │              │
+└────────────────────┘                  └────────────────────┘               └──────────────┘</pre>
+  </div>
+  <ul class="list-disc pl-5 space-y-1">
+    <li><b class="text-zinc-100">React</b> never talks to MongoDB directly. It only talks to Express.</li>
+    <li><b class="text-zinc-100">Express</b> checks the request, then uses <b class="text-zinc-100">Mongoose</b> to read or write the database.</li>
+    <li>The database's answer goes back the same way: MongoDB → Express → React → screen.</li>
+  </ul>
+  <div class="rounded-lg border-l-4 border-amber-500 bg-amber-950/20 px-4 py-3 text-sm">
+    <b class="text-amber-300">Why not connect React straight to the DB?</b> React code runs in the user's browser, and anyone can open DevTools and read it. If the database password were there, anyone could steal it. So the password stays on the server, in <code class="text-zinc-200">.env</code>.
+  </div>
+</section>
+
+<!-- 04 -->
+<section id="s4" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">04 · Folder structure</h2>
+  <p>One project folder, with two apps inside it:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">inkwell/
+├── <span class="text-zinc-100">backend/</span>                 ← Express + MongoDB
+│   ├── .env                 ← MONGO_URI, PORT  (never push to GitHub!)
+│   ├── package.json
+│   └── src/
+│       ├── server.js        ← starts the server, connects DB
+│       ├── app.js           ← express app, middlewares, routes
+│       ├── db/db.js         ← mongoose.connect()
+│       ├── models/note.model.js
+│       └── routes/note.routes.js
+│
+└── <span class="text-sky-400">frontend/</span>                ← React (Vite)
+    ├── package.json
+    └── src/
+        ├── main.jsx
+        ├── App.jsx          ← shows the notes
+        ├── api/notes.js     ← all axios calls in one place
+        └── components/
+            ├── NoteForm.jsx
+            └── NoteCard.jsx</code></pre>
+</section>
+
+<!-- 05 -->
+<section id="s5" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">05 · The Note model (what one note looks like)</h2>
+  <p>Before writing any route, decide <b class="text-zinc-100">what a note is</b>. In Mongoose we describe it with a <b class="text-zinc-100">schema</b>:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200"><span class="text-zinc-500">// backend/src/models/note.model.js</span>
+import mongoose from 'mongoose'
+
+const noteSchema = new mongoose.Schema(
+  {
+    title:   { type: String, required: true, trim: true },
+    content: { type: String, default: '' },
+  },
+  { timestamps: true }   <span class="text-zinc-500">// adds createdAt & updatedAt automatically</span>
+)
+
+const Note = mongoose.model('Note', noteSchema)
+export default Note</code></pre>
+  <p>One note saved in MongoDB will look like this:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">{
+  "_id": "675e9f2c8a1b2c3d4e5f6a7b",
+  "title": "Day 5 class",
+  "content": "Learn how React talks to Express",
+  "createdAt": "2026-12-15T10:30:00.000Z",
+  "updatedAt": "2026-12-15T10:30:00.000Z"
+}</code></pre>
+</section>
+
+<!-- 06 -->
+<section id="s6" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">06 · API design (the contract)</h2>
+  <p>The API is the <b class="text-zinc-100">agreement</b> between frontend and backend. Once we agree on these URLs, the frontend and backend can be built separately.</p>
+  <div class="overflow-x-auto rounded-lg border border-zinc-800">
+    <table class="w-full text-sm">
+      <thead class="bg-zinc-900 text-zinc-400 text-left">
+        <tr><th class="px-3 py-2">Method</th><th class="px-3 py-2">URL</th><th class="px-3 py-2">Body</th><th class="px-3 py-2">What it does</th></tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-800">
+        <tr><td class="px-3 py-2 font-mono text-emerald-400">POST</td><td class="px-3 py-2 font-mono text-zinc-200">/api/notes</td><td class="px-3 py-2 font-mono text-xs">{ title, content }</td><td class="px-3 py-2">Create a note</td></tr>
+        <tr><td class="px-3 py-2 font-mono text-sky-400">GET</td><td class="px-3 py-2 font-mono text-zinc-200">/api/notes</td><td class="px-3 py-2">—</td><td class="px-3 py-2">Get all notes</td></tr>
+        <tr><td class="px-3 py-2 font-mono text-sky-400">GET</td><td class="px-3 py-2 font-mono text-zinc-200">/api/notes/:id</td><td class="px-3 py-2">—</td><td class="px-3 py-2">Get one note</td></tr>
+        <tr><td class="px-3 py-2 font-mono text-amber-400">PATCH</td><td class="px-3 py-2 font-mono text-zinc-200">/api/notes/:id</td><td class="px-3 py-2 font-mono text-xs">{ title?, content? }</td><td class="px-3 py-2">Update a note</td></tr>
+        <tr><td class="px-3 py-2 font-mono text-rose-400">DELETE</td><td class="px-3 py-2 font-mono text-zinc-200">/api/notes/:id</td><td class="px-3 py-2">—</td><td class="px-3 py-2">Delete a note</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-sm text-zinc-400">Tip: test every route in <b class="text-zinc-200">Postman</b> first. If it works in Postman, then connect React. This way you know if a bug is in the frontend or the backend.</p>
+</section>
+
+<!-- 07 -->
+<section id="s7" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">07 · Backend code (Express + Mongoose)</h2>
+  <p>Set up the backend folder:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">mkdir backend &amp;&amp; cd backend
+npm init -y
+npm i express mongoose dotenv cors
+<span class="text-zinc-500"># add  "type": "module"  in package.json</span></code></pre>
+
+  <p><b class="text-zinc-100">.env</b>:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">PORT=3000
+MONGO_URI=mongodb+srv://&lt;user&gt;:&lt;password&gt;@cluster0.xxxxx.mongodb.net/inkwell</code></pre>
+
+  <p><b class="text-zinc-100">src/db/db.js</b>: connect to MongoDB (same as Day 4):</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import mongoose from 'mongoose'
+
+export async function connectDB() {
+  await mongoose.connect(process.env.MONGO_URI)
+  console.log('✅ MongoDB connected')
+}</code></pre>
+
+  <p><b class="text-zinc-100">src/routes/note.routes.js</b>: the five CRUD routes:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import { Router } from 'express'
+import Note from '../models/note.model.js'
+
+const router = Router()
+
+<span class="text-zinc-500">// CREATE</span>
+router.post('/', async (req, res) =&gt; {
+  const { title, content } = req.body
+  if (!title) return res.status(400).json({ message: 'title is required' })
+  const note = await Note.create({ title, content })
+  res.status(201).json(note)
+})
+
+<span class="text-zinc-500">// READ all (newest first)</span>
+router.get('/', async (req, res) =&gt; {
+  const notes = await Note.find().sort({ createdAt: -1 })
+  res.json(notes)
+})
+
+<span class="text-zinc-500">// READ one</span>
+router.get('/:id', async (req, res) =&gt; {
+  const note = await Note.findById(req.params.id)
+  if (!note) return res.status(404).json({ message: 'note not found' })
+  res.json(note)
+})
+
+<span class="text-zinc-500">// UPDATE</span>
+router.patch('/:id', async (req, res) =&gt; {
+  const note = await Note.findByIdAndUpdate(req.params.id, req.body, { new: true })
+  if (!note) return res.status(404).json({ message: 'note not found' })
+  res.json(note)
+})
+
+<span class="text-zinc-500">// DELETE</span>
+router.delete('/:id', async (req, res) =&gt; {
+  const note = await Note.findByIdAndDelete(req.params.id)
+  if (!note) return res.status(404).json({ message: 'note not found' })
+  res.json({ message: 'note deleted' })
+})
+
+export default router</code></pre>
+
+  <p><b class="text-zinc-100">src/app.js</b>: the Express app:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import express from 'express'
+import cors from 'cors'
+import noteRoutes from './routes/note.routes.js'
+
+const app = express()
+
+app.use(cors({ origin: 'http://localhost:5173' }))  <span class="text-zinc-500">// allow React to call us</span>
+app.use(express.json())                              <span class="text-zinc-500">// read JSON body</span>
+
+app.use('/api/notes', noteRoutes)
+
+export default app</code></pre>
+
+  <p><b class="text-zinc-100">src/server.js</b>: start everything:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import 'dotenv/config'
+import app from './app.js'
+import { connectDB } from './db/db.js'
+
+const PORT = process.env.PORT || 3000
+
+await connectDB()
+app.listen(PORT, () =&gt; console.log(`🚀 Server running on http://localhost:${PORT}`))</code></pre>
+</section>
+
+<!-- 08 -->
+<section id="s8" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">08 · Frontend code (React)</h2>
+  <p>Create the React app with Vite and install <b class="text-zinc-100">axios</b>, which sends HTTP requests:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">npm create vite@latest frontend -- --template react
+cd frontend
+npm i axios
+npm run dev        <span class="text-zinc-500"># opens on http://localhost:5173</span></code></pre>
+
+  <p><b class="text-zinc-100">src/api/notes.js</b>: keep all API calls in one file:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import axios from 'axios'
+
+const api = axios.create({ baseURL: 'http://localhost:3000/api' })
+
+export const getNotes   = ()           =&gt; api.get('/notes')
+export const createNote = (note)       =&gt; api.post('/notes', note)
+export const updateNote = (id, note)   =&gt; api.patch(`/notes/${id}`, note)
+export const deleteNote = (id)         =&gt; api.delete(`/notes/${id}`)</code></pre>
+
+  <p><b class="text-zinc-100">src/App.jsx</b>: load notes when the page opens, add and delete them:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import { useEffect, useState } from 'react'
+import { getNotes, createNote, deleteNote } from './api/notes'
+
+export default function App() {
+  const [notes, setNotes] = useState([])
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+
+  <span class="text-zinc-500">// 1️⃣ runs once when the page loads → GET /api/notes</span>
+  useEffect(() =&gt; {
+    getNotes().then((res) =&gt; setNotes(res.data))
+  }, [])
+
+  <span class="text-zinc-500">// 2️⃣ form submit → POST /api/notes</span>
+  async function handleAdd(e) {
+    e.preventDefault()
+    const res = await createNote({ title, content })
+    setNotes([res.data, ...notes])   <span class="text-zinc-500">// show the saved note at the top</span>
+    setTitle(''); setContent('')
+  }
+
+  <span class="text-zinc-500">// 3️⃣ delete button → DELETE /api/notes/:id</span>
+  async function handleDelete(id) {
+    await deleteNote(id)
+    setNotes(notes.filter((n) =&gt; n._id !== id))
+  }
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;✒️ Inkwell&lt;/h1&gt;
+      &lt;form onSubmit={handleAdd}&gt;
+        &lt;input value={title} onChange={(e) =&gt; setTitle(e.target.value)} placeholder="Title" /&gt;
+        &lt;textarea value={content} onChange={(e) =&gt; setContent(e.target.value)} /&gt;
+        &lt;button&gt;Add note&lt;/button&gt;
+      &lt;/form&gt;
+
+      {notes.map((note) =&gt; (
+        &lt;div key={note._id}&gt;
+          &lt;h3&gt;{note.title}&lt;/h3&gt;
+          &lt;p&gt;{note.content}&lt;/p&gt;
+          &lt;button onClick={() =&gt; handleDelete(note._id)}&gt;Delete&lt;/button&gt;
+        &lt;/div&gt;
+      ))}
+    &lt;/main&gt;
+  )
+}</code></pre>
+  <div class="rounded-lg border-l-4 border-sky-500 bg-sky-950/30 px-4 py-3 text-sm">
+    <b class="text-sky-300">Key idea:</b> React state (<code class="text-zinc-200">notes</code>) is a <b>copy</b> of what is in the database. After every request succeeds, we update the state so the screen matches the database.
+  </div>
+  <p class="text-sm text-zinc-400"><b class="text-zinc-200">Homework inside the project:</b> add an <b class="text-zinc-200">Edit</b> button that uses <code class="text-zinc-200">updateNote()</code>.</p>
+</section>
+
+<!-- 09 -->
+<section id="s9" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">09 · CORS: the first error everyone gets</h2>
+  <p>When React (port <b class="text-zinc-100">5173</b>) calls Express (port <b class="text-zinc-100">3000</b>) for the first time, the browser shows:</p>
+<pre class="bg-rose-950/30 border border-rose-900/60 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-rose-300">Access to XMLHttpRequest at 'http://localhost:3000/api/notes' from origin
+'http://localhost:5173' has been blocked by CORS policy: No
+'Access-Control-Allow-Origin' header is present on the requested resource.</code></pre>
+  <p><b class="text-zinc-100">Why?</b> A different port means a different <b class="text-zinc-100">origin</b>. For safety, the browser blocks a page from reading responses from another origin <b class="text-zinc-100">unless the server allows it</b>.</p>
+  <p><b class="text-zinc-100">Fix:</b> on the <b class="text-zinc-100">backend</b>, not the frontend:</p>
+<pre class="bg-zinc-900 border border-zinc-800 rounded-lg p-4 text-sm overflow-x-auto"><code class="text-zinc-200">import cors from 'cors'
+app.use(cors({ origin: 'http://localhost:5173' }))</code></pre>
+  <p class="text-sm text-zinc-400">Postman does not care about CORS. Only browsers check it. That's why a route can work in Postman and still fail in React.</p>
+</section>
+
+<!-- 10 -->
+<section id="s10" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">10 · The journey of one note (step by step)</h2>
+  <p>What happens when the user types a note and clicks <b class="text-zinc-100">Add note</b>? Click through:</p>
+  <div class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 space-y-4">
+    <div id="journeyBar" class="flex gap-1"></div>
+    <div id="journeyStep" class="fade min-h-[8rem]"></div>
+    <div class="flex gap-2">
+      <button id="jPrev" class="px-3 py-1.5 rounded-md border border-zinc-700 text-sm hover:bg-zinc-800">← Back</button>
+      <button id="jNext" class="px-3 py-1.5 rounded-md bg-zinc-100 text-zinc-900 text-sm font-medium hover:bg-white">Next →</button>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section id="s11" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">11 · Build plan: what we do, in order</h2>
+  <p>Tick each step as you finish it (your ticks are saved in this browser):</p>
+  <ol id="plan" class="space-y-2 text-sm"></ol>
+  <p id="planProgress" class="text-sm text-zinc-500"></p>
+</section>
+
+<!-- 12 -->
+<section id="s12" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">12 · Common errors &amp; fixes</h2>
+  <div class="space-y-2 text-sm">
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">Blocked by CORS policy</summary><p class="pt-2">Install <code class="text-zinc-200">cors</code> on the backend and add <code class="text-zinc-200">app.use(cors(...))</code> <b>before</b> your routes.</p></details>
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">req.body is undefined</summary><p class="pt-2">You forgot <code class="text-zinc-200">app.use(express.json())</code>, or it is written <b>after</b> the routes.</p></details>
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">ERR_CONNECTION_REFUSED / Network Error</summary><p class="pt-2">The backend is not running, or the port in <code class="text-zinc-200">baseURL</code> is wrong. Run both apps in two terminals.</p></details>
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">404 Not Found</summary><p class="pt-2">URL mismatch. Check <code class="text-zinc-200">/api/notes</code> on both sides, including spelling and the <code class="text-zinc-200">/api</code> prefix.</p></details>
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">Cast to ObjectId failed</summary><p class="pt-2">The <code class="text-zinc-200">:id</code> in the URL is not a valid MongoDB id. Use <code class="text-zinc-200">note._id</code> from the data, not the array index.</p></details>
+    <details class="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><summary class="cursor-pointer text-zinc-100 font-medium">Note is saved but the screen doesn't update</summary><p class="pt-2">You saved to the database but forgot to call <code class="text-zinc-200">setNotes(...)</code>. Always update the state after a successful request.</p></details>
+  </div>
+</section>
+
+<!-- 13 -->
+<section id="s13" class="space-y-4">
+  <h2 class="text-xl font-semibold text-zinc-100">13 · Quick revision</h2>
+  <ul class="list-disc pl-5 space-y-1">
+    <li><b class="text-zinc-100">MERN</b> = MongoDB + Express + React + Node.js, all JavaScript.</li>
+    <li>Frontend (React, :5173) and backend (Express, :3000) are <b class="text-zinc-100">two separate apps</b>.</li>
+    <li>They talk over <b class="text-zinc-100">HTTP with JSON</b>. React uses <b class="text-zinc-100">axios</b> to send requests.</li>
+    <li>Only the backend talks to MongoDB, through <b class="text-zinc-100">Mongoose</b>. Secrets stay in <code class="text-zinc-200">.env</code>.</li>
+    <li>Enable <b class="text-zinc-100">CORS</b> on the backend so the browser lets React read the response.</li>
+    <li>After each successful request, <b class="text-zinc-100">update React state</b> so the screen matches the database.</li>
+  </ul>
+  <div class="rounded-lg border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-sm space-y-1">
+    <p class="text-amber-300 font-medium">🏁 Bonus challenges</p>
+    <ul class="list-disc pl-5 text-zinc-300">
+      <li>Add a <b>search box</b> that filters notes by title.</li>
+      <li>Add a <b>pin</b> feature (<code class="text-zinc-200">isPinned: Boolean</code>) and show pinned notes first.</li>
+      <li>Show a <b>loading…</b> message while notes are being fetched.</li>
+      <li>Add a note <b>colour</b> picker and save the colour in the database.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="border-t border-zinc-800 pt-6 text-sm text-zinc-500">
+  Made with ❤️ by <b class="text-zinc-300">KUNAL CODING SCHOOL</b> for the students of the MERN batch.
+</footer>
+</main>
+</div>
+
+<script>
+/* ---------- sidebar: highlight the section you are reading ---------- */
+(() => {
+  const links = [...document.querySelectorAll('#sideNav a')];
+  const sections = links.map((a) => document.querySelector(a.getAttribute('href')));
+  function update() {
+    let current = sections[0];
+    for (const s of sections) if (s.getBoundingClientRect().top <= 120) current = s;
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = sections[sections.length - 1];
+    links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+/* ---------- 01: live demo ---------- */
+(() => {
+  let notes = [
+    { _id: '675e9f2c', title: 'Welcome to Inkwell', content: 'Click ✏️ to edit or 🗑️ to delete.' },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const log = (method, url, status) => {
+    const colors = { GET: 'text-sky-400', POST: 'text-emerald-400', PATCH: 'text-amber-400', DELETE: 'text-rose-400' };
+    const li = document.createElement('li');
+    li.className = 'fade';
+    li.innerHTML = `<span class="${colors[method]}">${method}</span> <span class="text-zinc-300">${url}</span> <span class="text-zinc-500">→ ${status}</span>`;
+    $('demoLog').prepend(li);
+  };
+  const newId = () => Math.random().toString(16).slice(2, 10);
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function render() {
+    const box = $('demoNotes');
+    if (!notes.length) { box.innerHTML = '<p class="text-sm text-zinc-500">No notes yet. Write one above.</p>'; return; }
+    box.innerHTML = notes.map((n) => `
+      <div class="fade rounded-md border border-zinc-700 bg-zinc-950 p-3">
+        <div class="flex justify-between gap-2">
+          <b class="text-zinc-100 text-sm break-words">${esc(n.title)}</b>
+          <span class="shrink-0 text-sm">
+            <button data-edit="${n._id}" title="Edit" class="hover:scale-110">✏️</button>
+            <button data-del="${n._id}" title="Delete" class="hover:scale-110">🗑️</button>
+          </span>
+        </div>
+        <p class="text-xs text-zinc-400 break-words">${esc(n.content)}</p>
+      </div>`).join('');
+  }
+
+  $('demoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('demoTitle').value.trim();
+    const content = $('demoContent').value.trim();
+    if (!title) { log('POST', '/api/notes', '400 title is required'); return; }
+    const note = { _id: newId(), title, content };
+    notes.unshift(note);
+    log('POST', '/api/notes', '201 Created');
+    $('demoTitle').value = ''; $('demoContent').value = '';
+    render();
+  });
+
+  $('demoNotes').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    const edit = e.target.closest('[data-edit]');
+    if (del) {
+      const id = del.dataset.del;
+      notes = notes.filter((n) => n._id !== id);
+      log('DELETE', `/api/notes/${id}`, '200 OK');
+      render();
+    } else if (edit) {
+      const id = edit.dataset.edit;
+      const note = notes.find((n) => n._id === id);
+      const title = prompt('New title', note.title);
+      if (title === null || !title.trim()) return;
+      note.title = title.trim().slice(0, 40);
+      log('PATCH', `/api/notes/${id}`, '200 OK');
+      render();
+    }
+  });
+
+  log('GET', '/api/notes', '200 OK (page loaded)');
+  render();
+})();
+
+/* ---------- 10: request journey ---------- */
+(() => {
+  const steps = [
+    { who: 'React', color: 'sky', title: 'User clicks "Add note"', body: 'The <code>onSubmit</code> handler runs. React already has the title and content in state (<code>useState</code>).', code: "handleAdd(e) → createNote({ title, content })" },
+    { who: 'axios', color: 'sky', title: 'axios sends an HTTP request', body: 'axios turns the object into JSON and sends it to the backend.', code: "POST http://localhost:3000/api/notes\nContent-Type: application/json\n\n{ \"title\": \"Day 5\", \"content\": \"MERN!\" }" },
+    { who: 'Browser', color: 'zinc', title: 'Browser checks CORS', body: 'Different port means different origin. The response will only reach React if Express sends <code>Access-Control-Allow-Origin</code>.', code: "Origin: http://localhost:5173  →  allowed by cors() ✅" },
+    { who: 'Express', color: 'zinc', title: 'Middlewares run', body: '<code>cors()</code> adds headers, <code>express.json()</code> reads the body into <code>req.body</code>.', code: "req.body = { title: 'Day 5', content: 'MERN!' }" },
+    { who: 'Express', color: 'zinc', title: 'Route handler runs', body: '<code>app.use(\'/api/notes\', noteRoutes)</code> sends it to <code>router.post(\'/\')</code>. We check that the title exists.', code: "router.post('/', async (req, res) => { ... })" },
+    { who: 'Mongoose', color: 'emerald', title: 'Mongoose saves to MongoDB', body: 'Mongoose checks the data against the schema, then inserts the document. MongoDB adds an <code>_id</code>; <code>timestamps</code> adds the dates.', code: "await Note.create({ title, content })" },
+    { who: 'Express', color: 'zinc', title: 'Express sends the response', body: 'The saved note, with its new <code>_id</code>, goes back as JSON with status <b>201 Created</b>.', code: "res.status(201).json(note)" },
+    { who: 'React', color: 'sky', title: 'React updates the screen', body: 'axios gets the response in <code>res.data</code>. We add it to state, React re-renders, and the note appears. 🎉', code: "setNotes([res.data, ...notes])" },
+  ];
+  const colorMap = { sky: 'bg-sky-400', zinc: 'bg-zinc-300', emerald: 'bg-emerald-400' };
+  const textMap = { sky: 'text-sky-300', zinc: 'text-zinc-200', emerald: 'text-emerald-300' };
+  let i = 0;
+  const bar = document.getElementById('journeyBar');
+  const box = document.getElementById('journeyStep');
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function render() {
+    bar.innerHTML = steps.map((s, k) =>
+      `<div class="h-1.5 flex-1 rounded ${k <= i ? colorMap[s.color] : 'bg-zinc-800'}"></div>`).join('');
+    const s = steps[i];
+    box.classList.remove('fade'); void box.offsetWidth; box.classList.add('fade');
+    box.innerHTML = `
+      <p class="text-xs uppercase tracking-wider ${textMap[s.color]}">Step ${i + 1} of ${steps.length} · ${s.who}</p>
+      <p class="text-zinc-100 font-medium">${s.title}</p>
+      <p class="text-sm">${s.body}</p>
+      <pre class="mt-2 bg-zinc-950 border border-zinc-800 rounded-md p-3 text-xs overflow-x-auto"><code class="text-zinc-200">${esc(s.code)}</code></pre>`;
+    document.getElementById('jPrev').disabled = i === 0;
+    document.getElementById('jPrev').classList.toggle('opacity-40', i === 0);
+    document.getElementById('jNext').textContent = i === steps.length - 1 ? '↺ Start again' : 'Next →';
+  }
+  document.getElementById('jPrev').onclick = () => { if (i > 0) { i--; render(); } };
+  document.getElementById('jNext').onclick = () => { i = i === steps.length - 1 ? 0 : i + 1; render(); };
+  render();
+})();
+
+/* ---------- 11: build plan checklist ---------- */
+(() => {
+  const plan = [
+    ['Backend', 'Create backend/ folder, npm init, install express mongoose dotenv cors'],
+    ['Backend', 'Connect to MongoDB with mongoose.connect() and .env'],
+    ['Backend', 'Create the Note model (title, content, timestamps)'],
+    ['Backend', 'Write the 5 CRUD routes under /api/notes'],
+    ['Backend', 'Test every route in Postman'],
+    ['Frontend', 'Create frontend/ with Vite + React, install axios'],
+    ['Frontend', 'Write api/notes.js with getNotes, createNote, updateNote, deleteNote'],
+    ['Frontend', 'Show all notes on page load (useEffect + GET)'],
+    ['Integration', 'Add cors() on the backend and fix the CORS error'],
+    ['Integration', 'Add a note from the form (POST) and update state'],
+    ['Integration', 'Delete a note (DELETE) and update state'],
+    ['Integration', 'Edit a note (PATCH) and update state'],
+    ['Polish', 'Style the app and handle loading / error states'],
+  ];
+  const tagColor = { Backend: 'text-zinc-300 border-zinc-600', Frontend: 'text-sky-300 border-sky-800', Integration: 'text-amber-300 border-amber-800', Polish: 'text-emerald-300 border-emerald-800' };
+  const KEY = 'inkwell-day5-plan';
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  const list = document.getElementById('plan');
+
+  function render() {
+    list.innerHTML = plan.map(([tag, text], k) => `
+      <li>
+        <label class="flex items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3 cursor-pointer hover:border-zinc-700">
+          <input type="checkbox" data-k="${k}" ${done.includes(k) ? 'checked' : ''} class="mt-1 accent-amber-400">
+          <span class="${done.includes(k) ? 'line-through text-zinc-500' : ''}">
+            <span class="text-[10px] uppercase tracking-wider border rounded px-1.5 py-0.5 mr-1 ${tagColor[tag]}">${tag}</span>
+            ${k + 1}. ${text}
+          </span>
+        </label>
+      </li>`).join('');
+    document.getElementById('planProgress').textContent =
+      done.length === plan.length ? '🎉 All done. Inkwell is live on your machine!' : `${done.length} / ${plan.length} steps done`;
+  }
+  list.addEventListener('change', (e) => {
+    const k = Number(e.target.dataset.k);
+    done = e.target.checked ? [...done, k] : done.filter((x) => x !== k);
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch {}
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
