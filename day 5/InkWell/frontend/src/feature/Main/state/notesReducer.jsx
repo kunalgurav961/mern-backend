@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { fetchNotes } from "./notesActions.jsx";
+import { deleteNote, fetchNotes, writeNote } from "./notesActions.jsx";
 import { toast } from "react-toastify";
 
 const notesReducer = createSlice({
@@ -23,6 +23,22 @@ const notesReducer = createSlice({
             state.notes = action.payload;
             state.isLoading = false;
             toast.success("notes fetched successfully")
+        }).addCase(writeNote.pending, (state) => {
+            state.isLoading = true;
+        }).addCase(writeNote.rejected, (state) => {
+            state.isLoading = false;
+        }).addCase(writeNote.fulfilled, (state, action) => {
+            state.isLoading = false;
+            state.notes.push(action.payload);
+        }).addCase(deleteNote.pending, (state) => {
+            state.isLoading = true;
+        }).addCase(deleteNote.rejected, (state) => {
+            state.isLoading = false
+            toast.error("rejected")
+        }).addCase(deleteNote.fulfilled, (state, action) => {
+            state.isLoading = false;
+            state.notes = state.notes.filter((n) => n._id !== action.meta.arg)
+                toast.success("Note has been deleted successfully!")
         })
     }
 })

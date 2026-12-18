@@ -1,17 +1,28 @@
+import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { getNoteColor } from './noteColors.js'
+
+// how long the delete animation runs, in ms (keep in sync with duration-300 below)
+const REMOVE_DURATION = 300
 
 const formatDate = (date) =>
   new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 const NoteCard = ({ note, index, isActive, onEdit, onDelete }) => {
   const color = getNoteColor(index)
+  const [isRemoving, setIsRemoving] = useState(false)
+
+  // play the fade-out / scale-down first, then delete
+  const handleDelete = () => {
+    setIsRemoving(true)
+    setTimeout(() => onDelete(note._id), REMOVE_DURATION)
+  }
 
   return (
     <article
-      className={`group flex flex-col rounded-2xl border p-5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-4 ${color.card} ${color.ring} ${
+      className={`group flex flex-col rounded-2xl border p-5 transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md hover:ring-4 ${color.card} ${color.ring} ${
         isActive ? 'ring-4 ring-violet-200' : ''
-      }`}
+      } ${isRemoving ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'}`}
     >
       <div className="mb-2 flex items-start gap-2">
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${color.dot}`} />
@@ -33,7 +44,7 @@ const NoteCard = ({ note, index, isActive, onEdit, onDelete }) => {
             <Pencil size={15} />
           </button>
           <button
-            onClick={() => onDelete(note._id)}
+            onClick={handleDelete}
             className="rounded-lg p-1.5 text-stone-500 hover:bg-white hover:text-rose-600"
             aria-label="Delete note"
           >

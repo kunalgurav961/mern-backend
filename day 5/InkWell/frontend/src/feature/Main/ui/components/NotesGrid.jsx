@@ -16,7 +16,7 @@ const NotesGrid = ({ notes, totalCount, searching, editingId, onEdit, onDelete }
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {notes.map((note, index) => (
-            <NoteCard
+            <NoteCard 
               key={note._id}
               note={note}
               index={index}

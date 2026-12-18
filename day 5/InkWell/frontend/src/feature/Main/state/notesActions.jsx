@@ -12,3 +12,29 @@ export const fetchNotes = createAsyncThunk(
         }
     }
 )
+
+
+export const writeNote = createAsyncThunk(
+    'notes/add-note',
+    async function (credentials, thunkApi) {
+        try {
+            const res = await api.post('/add-note', credentials);
+            console.log(res)
+            return res.data.data;
+        } catch (error) {
+            return thunkApi.rejectWithValue(error.message);
+        }
+    }
+)
+
+export const deleteNote = createAsyncThunk(
+    'notes/delete-note',
+    async function (creds, thunkApi) {
+        try {
+            const res = await api.delete(`/delete/${creds}`);
+            return res.data.data;
+        } catch (error) {
+            return thunkApi.rejectWithValue(error.message)
+        }
+    }
+)
