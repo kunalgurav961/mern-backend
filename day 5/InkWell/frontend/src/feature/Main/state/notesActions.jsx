@@ -38,3 +38,16 @@ export const deleteNote = createAsyncThunk(
         }
     }
 )
+
+export const updateNote = createAsyncThunk(
+    'update/note',
+    async function (cred, thunkApi) {
+        try {
+            const res = await api.put(`/update/${cred._id}`, cred);
+            console.log(res)
+            return res.data.updatedNote;
+        } catch (error) {
+            return thunkApi.rejectWithValue(error.message)
+        }
+    }
+)

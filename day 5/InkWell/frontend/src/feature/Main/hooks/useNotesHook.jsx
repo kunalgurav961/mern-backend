@@ -1,20 +1,27 @@
-import { useForm } from 'react-hook-form'
-import { useEffect, useMemo, useState } from "react"
+import { set, useForm } from 'react-hook-form'
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { deleteNote, fetchNotes, writeNote } from "../state/notesActions.jsx"
+import { deleteNote, fetchNotes, updateNote, writeNote } from "../state/notesActions.jsx"
 import { toast } from 'react-toastify'
 
 const useNotesHook = () => {
     const dispatch = useDispatch()
+    const formRef = useRef({
+        title: '',
+        note: ''
+    })
 
     // data from the redux store
-    const { notes, isLoading, newNote } = useSelector((state) => state.notes)
+    const { notes, isLoading } = useSelector((state) => state.notes)
+
+    const [editingId, setEditingId] = useState(null)
+    const isEditing = Boolean(editingId)
 
     const [search, setSearch] = useState('')
 
     useEffect(() => {
         dispatch(fetchNotes())
-    }, [dispatch, newNote])
+    }, [dispatch])
 
     // notes that match the search box
     const filteredNotes = useMemo(() => {
@@ -56,8 +63,22 @@ const useNotesHook = () => {
 
     // note card actions
     // TODO: add edit logic
-    const onEditNote = (note) => { 
-        console.log(note)
+    // pencil click: only fill the form
+    const onEditNote = (note) => {
+        setEditingId(note._id)
+        reset({ title: note.title, note: note.note })
+    }
+
+    // form submit: send the update
+    const onUpdateNoteSubmit = async (credentials) => {
+        try {
+            await dispatch(updateNote({ ...credentials, _id: editingId })).unwrap()
+            toast.success("Note updated successfully!")
+            setEditingId(null)
+            reset({ title: '', note: '' })
+        } catch (error) {
+            toast.error("Can't update note")
+        }
     }
 
     // TODO: add delete logic
@@ -80,6 +101,11 @@ const useNotesHook = () => {
         errors,
         onEditNote,
         onDeleteNote,
+        formRef,
+        isEditing,
+        onUpdateNoteSubmit,
+        search,
+        setSearch
 
     }
 }

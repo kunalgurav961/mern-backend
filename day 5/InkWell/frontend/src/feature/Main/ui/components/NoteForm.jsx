@@ -1,12 +1,13 @@
-import { Plus } from 'lucide-react'
-import useNotesHook from '../../hooks/useNotesHook.jsx'
+import { Edit2Icon, Plus } from 'lucide-react'
 
-const NoteForm = ({ register, handleSubmit, onAddNoteSubmit, errors }) => {
+const NoteForm = ({ formRef, register, handleSubmit, onAddNoteSubmit, errors, isEditing, onUpdateNoteSubmit }) => {
   
+  console.log(isEditing)
 
   return (
     <form
-      onSubmit={handleSubmit(onAddNoteSubmit)}
+      ref={formRef}
+      onSubmit={isEditing ? handleSubmit(onUpdateNoteSubmit) : handleSubmit(onAddNoteSubmit)}
       className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
     >
       <div className="mb-4 flex items-center justify-between">
@@ -46,8 +47,18 @@ const NoteForm = ({ register, handleSubmit, onAddNoteSubmit, errors }) => {
         type="submit"
         className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-500 to-rose-400 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
       >
-        <Plus size={16} />
-        Add note
+        {
+          isEditing ?
+            (
+              <span className='flex gap-2 items-center justify-items-center'><Edit2Icon size={16} /> Edit Note</span>
+            )
+            :
+            (
+
+
+              <span className='flex gap-2 items-center justify-items-center'><Plus size={16} /> Add note</span>
+            )
+        }
       </button>
     </form>
   )
