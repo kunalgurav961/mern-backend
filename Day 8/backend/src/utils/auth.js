@@ -13,14 +13,20 @@ export const generateHash = async ({ password }) => {
     return bcrypt.hash(password, 10)
 }
 
-export const verfyAccessToken = (token) => {
+export const verifyAccessToken = (token) => {
     try {
-        
+        const decoded = jwt.verify(token, config.ACCESS_TOKEN_SECRET)
+        return decoded
     } catch (error) {
-        
+        console.log(error.message )
     }
 }
 
-export const verfyRefreshToken = () => {
-    
+export const verifyRefreshToken = (token) => {
+    try {
+        const decoded = jwt.verify(token, config.REFRESH_TOKEN_SECRET)
+        return decoded
+    } catch (error) {
+        console.log(error.message)
+    }
 }
